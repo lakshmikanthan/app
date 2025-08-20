@@ -586,7 +586,408 @@ function App() {
               </Card>
             </TabsContent>
 
-            {/* Similar structure for other tabs... */}
+            {/* Doctors */}
+            <TabsContent value="doctors" className="space-y-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h2 className="text-3xl font-bold text-slate-800">Doctors</h2>
+                  <p className="text-slate-600 mt-1">Manage referring doctors</p>
+                </div>
+                <Dialog open={showDoctorDialog} onOpenChange={setShowDoctorDialog}>
+                  <DialogTrigger asChild>
+                    <Button className="bg-red-500 hover:bg-red-600 text-white">
+                      <Plus className="h-4 w-4 mr-2" />
+                      Add Doctor
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent>
+                    <DialogHeader>
+                      <DialogTitle>Add New Doctor</DialogTitle>
+                      <DialogDescription>Enter referring doctor information</DialogDescription>
+                    </DialogHeader>
+                    <div className="space-y-4">
+                      <div>
+                        <Label htmlFor="doctor-name">Doctor Name</Label>
+                        <Input
+                          id="doctor-name"
+                          value={doctorForm.name}
+                          onChange={(e) => setDoctorForm({...doctorForm, name: e.target.value})}
+                          placeholder="Dr. John Smith"
+                        />
+                      </div>
+                      <div>
+                        <Label htmlFor="specialization">Specialization</Label>
+                        <Input
+                          id="specialization"
+                          value={doctorForm.specialization}
+                          onChange={(e) => setDoctorForm({...doctorForm, specialization: e.target.value})}
+                          placeholder="General Medicine"
+                        />
+                      </div>
+                      <div>
+                        <Label htmlFor="doctor-contact">Contact</Label>
+                        <Input
+                          id="doctor-contact"
+                          value={doctorForm.contact}
+                          onChange={(e) => setDoctorForm({...doctorForm, contact: e.target.value})}
+                          placeholder="Phone number"
+                        />
+                      </div>
+                      <div>
+                        <Label htmlFor="doctor-email">Email (Optional)</Label>
+                        <Input
+                          id="doctor-email"
+                          type="email"
+                          value={doctorForm.email}
+                          onChange={(e) => setDoctorForm({...doctorForm, email: e.target.value})}
+                          placeholder="doctor@hospital.com"
+                        />
+                      </div>
+                      <div>
+                        <Label htmlFor="registration">Registration Number (Optional)</Label>
+                        <Input
+                          id="registration"
+                          value={doctorForm.registration_number}
+                          onChange={(e) => setDoctorForm({...doctorForm, registration_number: e.target.value})}
+                          placeholder="Registration number"
+                        />
+                      </div>
+                      <Button onClick={createDoctor} disabled={loading} className="w-full bg-red-500 hover:bg-red-600">
+                        {loading ? 'Creating...' : 'Create Doctor'}
+                      </Button>
+                    </div>
+                  </DialogContent>
+                </Dialog>
+              </div>
+
+              <Card>
+                <CardContent className="p-0">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Name</TableHead>
+                        <TableHead>Specialization</TableHead>
+                        <TableHead>Contact</TableHead>
+                        <TableHead>Email</TableHead>
+                        <TableHead>Registration</TableHead>
+                        <TableHead>Created</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {doctors.map((doctor) => (
+                        <TableRow key={doctor.id}>
+                          <TableCell className="font-medium">{doctor.name}</TableCell>
+                          <TableCell>{doctor.specialization}</TableCell>
+                          <TableCell>{doctor.contact}</TableCell>
+                          <TableCell>{doctor.email || '-'}</TableCell>
+                          <TableCell>{doctor.registration_number || '-'}</TableCell>
+                          <TableCell>{new Date(doctor.created_at).toLocaleDateString()}</TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            {/* Test Orders */}
+            <TabsContent value="orders" className="space-y-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h2 className="text-3xl font-bold text-slate-800">Test Orders</h2>
+                  <p className="text-slate-600 mt-1">Manage test orders for patients</p>
+                </div>
+                <Dialog open={showOrderDialog} onOpenChange={setShowOrderDialog}>
+                  <DialogTrigger asChild>
+                    <Button className="bg-red-500 hover:bg-red-600 text-white">
+                      <Plus className="h-4 w-4 mr-2" />
+                      Create Order
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent className="max-w-2xl">
+                    <DialogHeader>
+                      <DialogTitle>Create New Test Order</DialogTitle>
+                      <DialogDescription>Order tests for a patient</DialogDescription>
+                    </DialogHeader>
+                    <div className="space-y-4">
+                      <div>
+                        <Label htmlFor="order-patient">Patient</Label>
+                        <Select value={orderForm.patient_id} onValueChange={(value) => setOrderForm({...orderForm, patient_id: value})}>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select patient" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {patients.map((patient) => (
+                              <SelectItem key={patient.id} value={patient.id}>
+                                {patient.name} (Age: {patient.age}, {patient.gender})
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div>
+                        <Label htmlFor="order-doctor">Referring Doctor</Label>
+                        <Select value={orderForm.doctor_id} onValueChange={(value) => setOrderForm({...orderForm, doctor_id: value})}>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select doctor" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {doctors.map((doctor) => (
+                              <SelectItem key={doctor.id} value={doctor.id}>
+                                {doctor.name} - {doctor.specialization}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div>
+                        <Label>Tests to Order</Label>
+                        <div className="border rounded-md p-4 max-h-48 overflow-y-auto space-y-2">
+                          {tests.map((test) => (
+                            <div key={test.id} className="flex items-center space-x-2">
+                              <input
+                                type="checkbox"
+                                id={`test-${test.id}`}
+                                checked={orderForm.test_ids.includes(test.id)}
+                                onChange={(e) => {
+                                  if (e.target.checked) {
+                                    setOrderForm({...orderForm, test_ids: [...orderForm.test_ids, test.id]});
+                                  } else {
+                                    setOrderForm({...orderForm, test_ids: orderForm.test_ids.filter(id => id !== test.id)});
+                                  }
+                                }}
+                                className="h-4 w-4"
+                              />
+                              <label htmlFor={`test-${test.id}`} className="flex-1 text-sm">
+                                <span className="font-medium">{test.name}</span>
+                                <span className="text-slate-500 ml-2">({test.code}) - ₹{test.price}</span>
+                              </label>
+                            </div>
+                          ))}
+                        </div>
+                        <p className="text-sm text-slate-500 mt-2">
+                          Selected: {orderForm.test_ids.length} test(s)
+                        </p>
+                      </div>
+                      <div>
+                        <Label htmlFor="order-notes">Notes (Optional)</Label>
+                        <Textarea
+                          id="order-notes"
+                          value={orderForm.notes}
+                          onChange={(e) => setOrderForm({...orderForm, notes: e.target.value})}
+                          placeholder="Additional notes for this order..."
+                        />
+                      </div>
+                      <Button 
+                        onClick={createOrder} 
+                        disabled={loading || !orderForm.patient_id || !orderForm.doctor_id || orderForm.test_ids.length === 0} 
+                        className="w-full bg-red-500 hover:bg-red-600"
+                      >
+                        {loading ? 'Creating...' : 'Create Order'}
+                      </Button>
+                    </div>
+                  </DialogContent>
+                </Dialog>
+              </div>
+
+              <Card>
+                <CardContent className="p-0">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Order ID</TableHead>
+                        <TableHead>Patient</TableHead>
+                        <TableHead>Doctor</TableHead>
+                        <TableHead>Tests</TableHead>
+                        <TableHead>Status</TableHead>
+                        <TableHead>Order Date</TableHead>
+                        <TableHead>Notes</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {orders.map((order) => {
+                        const patient = patients.find(p => p.id === order.patient_id);
+                        const doctor = doctors.find(d => d.id === order.doctor_id);
+                        const orderTests = tests.filter(t => order.test_ids.includes(t.id));
+                        
+                        return (
+                          <TableRow key={order.id}>
+                            <TableCell className="font-mono text-sm">{order.id.slice(0, 8)}...</TableCell>
+                            <TableCell className="font-medium">{patient?.name || 'Unknown'}</TableCell>
+                            <TableCell>{doctor?.name || 'Unknown'}</TableCell>
+                            <TableCell>
+                              <div className="flex flex-wrap gap-1">
+                                {orderTests.map((test) => (
+                                  <Badge key={test.id} variant="secondary" className="text-xs">
+                                    {test.code}
+                                  </Badge>
+                                ))}
+                              </div>
+                            </TableCell>
+                            <TableCell>
+                              <Badge variant={getStatusBadgeVariant(order.status)}>
+                                {getStatusIcon(order.status)}
+                                <span className="ml-1 capitalize">{order.status.replace('_', ' ')}</span>
+                              </Badge>
+                            </TableCell>
+                            <TableCell>{new Date(order.order_date).toLocaleDateString()}</TableCell>
+                            <TableCell className="max-w-xs truncate">{order.notes || '-'}</TableCell>
+                          </TableRow>
+                        );
+                      })}
+                    </TableBody>
+                  </Table>
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            {/* Results */}
+            <TabsContent value="results" className="space-y-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h2 className="text-3xl font-bold text-slate-800">Test Results</h2>
+                  <p className="text-slate-600 mt-1">Enter and manage test results</p>
+                </div>
+                <Dialog open={showResultDialog} onOpenChange={setShowResultDialog}>
+                  <DialogTrigger asChild>
+                    <Button className="bg-red-500 hover:bg-red-600 text-white">
+                      <Plus className="h-4 w-4 mr-2" />
+                      Add Result
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent>
+                    <DialogHeader>
+                      <DialogTitle>Add Test Result</DialogTitle>
+                      <DialogDescription>Enter test result values</DialogDescription>
+                    </DialogHeader>
+                    <div className="space-y-4">
+                      <div>
+                        <Label htmlFor="result-order">Test Order</Label>
+                        <Select value={resultForm.order_id} onValueChange={(value) => {
+                          setResultForm({...resultForm, order_id: value, test_id: ''});
+                        }}>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select order" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {orders.map((order) => {
+                              const patient = patients.find(p => p.id === order.patient_id);
+                              return (
+                                <SelectItem key={order.id} value={order.id}>
+                                  {patient?.name || 'Unknown'} - {new Date(order.order_date).toLocaleDateString()}
+                                </SelectItem>
+                              );
+                            })}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      {resultForm.order_id && (
+                        <div>
+                          <Label htmlFor="result-test">Test</Label>
+                          <Select value={resultForm.test_id} onValueChange={(value) => setResultForm({...resultForm, test_id: value})}>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select test" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {(() => {
+                                const selectedOrder = orders.find(o => o.id === resultForm.order_id);
+                                if (!selectedOrder) return null;
+                                
+                                return tests.filter(t => selectedOrder.test_ids.includes(t.id)).map((test) => (
+                                  <SelectItem key={test.id} value={test.id}>
+                                    {test.name} ({test.code})
+                                  </SelectItem>
+                                ));
+                              })()}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                      )}
+                      <div className="grid grid-cols-2 gap-4">
+                        <div>
+                          <Label htmlFor="result-value">Result Value</Label>
+                          <Input
+                            id="result-value"
+                            type="number"
+                            step="0.01"
+                            value={resultForm.value}
+                            onChange={(e) => setResultForm({...resultForm, value: e.target.value})}
+                            placeholder="0.00"
+                          />
+                        </div>
+                        <div>
+                          <Label htmlFor="result-unit">Unit</Label>
+                          <Input
+                            id="result-unit"
+                            value={resultForm.unit}
+                            onChange={(e) => setResultForm({...resultForm, unit: e.target.value})}
+                            placeholder="g/dL, mg/dL, etc."
+                          />
+                        </div>
+                      </div>
+                      <div>
+                        <Label htmlFor="result-remarks">Remarks (Optional)</Label>
+                        <Textarea
+                          id="result-remarks"
+                          value={resultForm.remarks}
+                          onChange={(e) => setResultForm({...resultForm, remarks: e.target.value})}
+                          placeholder="Additional remarks about the result..."
+                        />
+                      </div>
+                      <Button 
+                        onClick={createResult} 
+                        disabled={loading || !resultForm.order_id || !resultForm.test_id || !resultForm.value || !resultForm.unit} 
+                        className="w-full bg-red-500 hover:bg-red-600"
+                      >
+                        {loading ? 'Adding...' : 'Add Result'}
+                      </Button>
+                    </div>
+                  </DialogContent>
+                </Dialog>
+              </div>
+
+              <Card>
+                <CardContent className="p-0">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Patient</TableHead>
+                        <TableHead>Test</TableHead>
+                        <TableHead>Value</TableHead>
+                        <TableHead>Unit</TableHead>
+                        <TableHead>Status</TableHead>
+                        <TableHead>Result Date</TableHead>
+                        <TableHead>Remarks</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {results.map((result) => {
+                        const order = orders.find(o => o.id === result.order_id);
+                        const patient = order ? patients.find(p => p.id === order.patient_id) : null;
+                        const test = tests.find(t => t.id === result.test_id);
+                        
+                        return (
+                          <TableRow key={result.id}>
+                            <TableCell className="font-medium">{patient?.name || 'Unknown'}</TableCell>
+                            <TableCell>{test?.name || 'Unknown'}</TableCell>
+                            <TableCell className="font-mono">{result.value}</TableCell>
+                            <TableCell>{result.unit}</TableCell>
+                            <TableCell>
+                              <Badge variant={getStatusBadgeVariant(result.status)}>
+                                {getStatusIcon(result.status)}
+                                <span className="ml-1 capitalize">{result.status}</span>
+                              </Badge>
+                            </TableCell>
+                            <TableCell>{new Date(result.result_date).toLocaleDateString()}</TableCell>
+                            <TableCell className="max-w-xs truncate">{result.remarks || '-'}</TableCell>
+                          </TableRow>
+                        );
+                      })}
+                    </TableBody>
+                  </Table>
+                </CardContent>
+              </Card>
+            </TabsContent>
           </Tabs>
         </div>
       </div>
