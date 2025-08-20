@@ -55,7 +55,7 @@ function App() {
     name: '', age: '', gender: 'male', contact: '', email: '', address: ''
   });
   const [testForm, setTestForm] = useState({
-    name: '', code: '', description: '', price: 0, reference_ranges: []
+    name: '', code: '', description: '', price: 0, reference_ranges: [], is_parent: false, parent_test_id: ''
   });
   const [doctorForm, setDoctorForm] = useState({
     name: '', specialization: '', contact: '', email: '', registration_number: ''
@@ -66,6 +66,12 @@ function App() {
   const [resultForm, setResultForm] = useState({
     order_id: '', test_id: '', value: 0, unit: '', remarks: ''
   });
+
+  // New states for hierarchical functionality
+  const [testHierarchy, setTestHierarchy] = useState([]);
+  const [selectedOrderResults, setSelectedOrderResults] = useState(null);
+  const [pendingSubTests, setPendingSubTests] = useState([]);
+  const [selectedParentTest, setSelectedParentTest] = useState('');
 
   // Fetch data functions
   const fetchDashboardStats = async () => {
