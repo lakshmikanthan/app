@@ -503,11 +503,12 @@ function App() {
             </TabsContent>
 
             {/* Add similar TabsContent for other sections */}
+            {/* Test Catalog */}
             <TabsContent value="tests" className="space-y-6">
               <div className="flex items-center justify-between">
                 <div>
                   <h2 className="text-3xl font-bold text-slate-800">Test Catalog</h2>
-                  <p className="text-slate-600 mt-1">Manage available laboratory tests</p>
+                  <p className="text-slate-600 mt-1">Manage available laboratory tests and sub-tests</p>
                 </div>
                 <Dialog open={showTestDialog} onOpenChange={setShowTestDialog}>
                   <DialogTrigger asChild>
@@ -516,41 +517,76 @@ function App() {
                       Add Test
                     </Button>
                   </DialogTrigger>
-                  <DialogContent>
+                  <DialogContent className="max-w-3xl">
                     <DialogHeader>
                       <DialogTitle>Add New Test</DialogTitle>
-                      <DialogDescription>Define a new laboratory test</DialogDescription>
+                      <DialogDescription>Define a new laboratory test or sub-test</DialogDescription>
                     </DialogHeader>
                     <div className="space-y-4">
-                      <div>
-                        <Label htmlFor="test-name">Test Name</Label>
-                        <Input
-                          id="test-name"
-                          value={testForm.name}
-                          onChange={(e) => setTestForm({...testForm, name: e.target.value})}
-                          placeholder="e.g., Complete Blood Count"
-                        />
+                      <div className="grid grid-cols-2 gap-4">
+                        <div>
+                          <Label htmlFor="test-name">Test Name</Label>
+                          <Input
+                            id="test-name"
+                            value={testForm.name}
+                            onChange={(e) => setTestForm({...testForm, name: e.target.value})}
+                            placeholder="e.g., Complete Blood Count"
+                          />
+                        </div>
+                        <div>
+                          <Label htmlFor="test-code">Test Code</Label>
+                          <Input
+                            id="test-code"
+                            value={testForm.code}
+                            onChange={(e) => setTestForm({...testForm, code: e.target.value})}
+                            placeholder="e.g., CBC"
+                          />
+                        </div>
                       </div>
-                      <div>
-                        <Label htmlFor="test-code">Test Code</Label>
-                        <Input
-                          id="test-code"
-                          value={testForm.code}
-                          onChange={(e) => setTestForm({...testForm, code: e.target.value})}
-                          placeholder="e.g., CBC"
-                        />
+                      
+                      <div className="grid grid-cols-2 gap-4">
+                        <div>
+                          <Label htmlFor="test-price">Price</Label>
+                          <Input
+                            id="test-price"
+                            type="number"
+                            step="0.01"
+                            value={testForm.price}
+                            onChange={(e) => setTestForm({...testForm, price: e.target.value})}
+                            placeholder="0.00"
+                          />
+                        </div>
+                        <div className="flex items-center space-x-2 mt-8">
+                          <input
+                            type="checkbox"
+                            id="is-parent"
+                            checked={testForm.is_parent}
+                            onChange={(e) => setTestForm({...testForm, is_parent: e.target.checked, parent_test_id: e.target.checked ? '' : testForm.parent_test_id})}
+                            className="h-4 w-4"
+                          />
+                          <Label htmlFor="is-parent">This is a parent test (has sub-tests)</Label>
+                        </div>
                       </div>
-                      <div>
-                        <Label htmlFor="test-price">Price</Label>
-                        <Input
-                          id="test-price"
-                          type="number"
-                          step="0.01"
-                          value={testForm.price}
-                          onChange={(e) => setTestForm({...testForm, price: e.target.value})}
-                          placeholder="0.00"
-                        />
-                      </div>
+
+                      {!testForm.is_parent && (
+                        <div>
+                          <Label htmlFor="parent-test">Parent Test (Optional)</Label>
+                          <Select value={testForm.parent_test_id} onValueChange={(value) => setTestForm({...testForm, parent_test_id: value})}>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select parent test" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="">No parent (standalone test)</SelectItem>
+                              {tests.filter(t => t.is_parent).map((test) => (
+                                <SelectItem key={test.id} value={test.id}>
+                                  {test.name} ({test.code})
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                      )}
+                      
                       <div>
                         <Label htmlFor="test-description">Description (Optional)</Label>
                         <Textarea
@@ -560,6 +596,160 @@ function App() {
                           placeholder="Test description"
                         />
                       </div>
+
+                      {/* Reference Ranges Section */}
+                      {!testForm.is_parent && (
+                        <div className="border rounded-lg p-4 space-y-4">
+                          <div className="flex items-center justify-between">
+                            <Label className="text-base font-medium">Reference Ranges</Label>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() => {
+                                const newRange = {
+                                  min_value: null,
+                                  max_value: null,
+                                  unit: '',
+                                  gender: null,
+                                  min_age: null,
+                                  max_age: null,
+                                  range_name: '',
+                                  notes: ''
+                                };
+                                setTestForm({...testForm, reference_ranges: [...testForm.reference_ranges, newRange]});
+                              }}
+                            >
+                              <Plus className="h-4 w-4 mr-1" />
+                              Add Range
+                            </Button>
+                          </div>
+                          
+                          {testForm.reference_ranges.map((range, index) => (
+                            <div key={index} className="border rounded p-3 space-y-3 bg-slate-50">
+                              <div className="flex items-center justify-between">
+                                <span className="text-sm font-medium">Range {index + 1}</span>
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => {
+                                    const newRanges = testForm.reference_ranges.filter((_, i) => i !== index);
+                                    setTestForm({...testForm, reference_ranges: newRanges});
+                                  }}
+                                >
+                                  ×
+                                </Button>
+                              </div>
+                              
+                              <div className="grid grid-cols-4 gap-2">
+                                <div>
+                                  <Label className="text-xs">Min Value</Label>
+                                  <Input
+                                    type="number"
+                                    step="0.01"
+                                    value={range.min_value || ''}
+                                    onChange={(e) => {
+                                      const newRanges = [...testForm.reference_ranges];
+                                      newRanges[index].min_value = e.target.value ? parseFloat(e.target.value) : null;
+                                      setTestForm({...testForm, reference_ranges: newRanges});
+                                    }}
+                                    placeholder="Min"
+                                  />
+                                </div>
+                                <div>
+                                  <Label className="text-xs">Max Value</Label>
+                                  <Input
+                                    type="number"
+                                    step="0.01"
+                                    value={range.max_value || ''}
+                                    onChange={(e) => {
+                                      const newRanges = [...testForm.reference_ranges];
+                                      newRanges[index].max_value = e.target.value ? parseFloat(e.target.value) : null;
+                                      setTestForm({...testForm, reference_ranges: newRanges});
+                                    }}
+                                    placeholder="Max"
+                                  />
+                                </div>
+                                <div>
+                                  <Label className="text-xs">Unit</Label>
+                                  <Input
+                                    value={range.unit}
+                                    onChange={(e) => {
+                                      const newRanges = [...testForm.reference_ranges];
+                                      newRanges[index].unit = e.target.value;
+                                      setTestForm({...testForm, reference_ranges: newRanges});
+                                    }}
+                                    placeholder="g/dL"
+                                  />
+                                </div>
+                                <div>
+                                  <Label className="text-xs">Gender</Label>
+                                  <Select
+                                    value={range.gender || 'all'}
+                                    onValueChange={(value) => {
+                                      const newRanges = [...testForm.reference_ranges];
+                                      newRanges[index].gender = value === 'all' ? null : value;
+                                      setTestForm({...testForm, reference_ranges: newRanges});
+                                    }}
+                                  >
+                                    <SelectTrigger>
+                                      <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                      <SelectItem value="all">All</SelectItem>
+                                      <SelectItem value="male">Male</SelectItem>
+                                      <SelectItem value="female">Female</SelectItem>
+                                    </SelectContent>
+                                  </Select>
+                                </div>
+                              </div>
+                              
+                              <div className="grid grid-cols-3 gap-2">
+                                <div>
+                                  <Label className="text-xs">Min Age</Label>
+                                  <Input
+                                    type="number"
+                                    value={range.min_age || ''}
+                                    onChange={(e) => {
+                                      const newRanges = [...testForm.reference_ranges];
+                                      newRanges[index].min_age = e.target.value ? parseInt(e.target.value) : null;
+                                      setTestForm({...testForm, reference_ranges: newRanges});
+                                    }}
+                                    placeholder="0"
+                                  />
+                                </div>
+                                <div>
+                                  <Label className="text-xs">Max Age</Label>
+                                  <Input
+                                    type="number"
+                                    value={range.max_age || ''}
+                                    onChange={(e) => {
+                                      const newRanges = [...testForm.reference_ranges];
+                                      newRanges[index].max_age = e.target.value ? parseInt(e.target.value) : null;
+                                      setTestForm({...testForm, reference_ranges: newRanges});
+                                    }}
+                                    placeholder="100"
+                                  />
+                                </div>
+                                <div>
+                                  <Label className="text-xs">Range Name</Label>
+                                  <Input
+                                    value={range.range_name || ''}
+                                    onChange={(e) => {
+                                      const newRanges = [...testForm.reference_ranges];
+                                      newRanges[index].range_name = e.target.value;
+                                      setTestForm({...testForm, reference_ranges: newRanges});
+                                    }}
+                                    placeholder="Adult Male"
+                                  />
+                                </div>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                      
                       <Button onClick={createTest} disabled={loading} className="w-full bg-red-500 hover:bg-red-600">
                         {loading ? 'Creating...' : 'Create Test'}
                       </Button>
@@ -570,28 +760,87 @@ function App() {
 
               <Card>
                 <CardContent className="p-0">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Test Name</TableHead>
-                        <TableHead>Code</TableHead>
-                        <TableHead>Price</TableHead>
-                        <TableHead>Description</TableHead>
-                        <TableHead>Created</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {tests.map((test) => (
-                        <TableRow key={test.id}>
-                          <TableCell className="font-medium">{test.name}</TableCell>
-                          <TableCell>{test.code}</TableCell>
-                          <TableCell>₹{test.price}</TableCell>
-                          <TableCell>{test.description || '-'}</TableCell>
-                          <TableCell>{new Date(test.created_at).toLocaleDateString()}</TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
+                  <div className="space-y-4 p-6">
+                    {testHierarchy.map((test) => (
+                      <div key={test.id} className="border rounded-lg">
+                        <div className="p-4 bg-slate-50 border-b">
+                          <div className="flex items-center justify-between">
+                            <div>
+                              <h3 className="font-semibold text-lg">{test.name}</h3>
+                              <p className="text-sm text-slate-600">
+                                Code: {test.code} | Price: ₹{test.price}
+                                {test.is_parent && <span className="ml-2 bg-blue-100 text-blue-800 px-2 py-1 rounded-full text-xs">Parent Test</span>}
+                              </p>
+                            </div>
+                          </div>
+                          {test.description && (
+                            <p className="text-sm text-slate-600 mt-2">{test.description}</p>
+                          )}
+                        </div>
+                        
+                        {test.children && test.children.length > 0 && (
+                          <div className="p-4">
+                            <h4 className="font-medium text-md mb-3">Sub-tests ({test.children.length})</h4>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                              {test.children.map((subTest) => (
+                                <div key={subTest.id} className="border rounded p-3 bg-white">
+                                  <div className="flex items-center justify-between mb-2">
+                                    <span className="font-medium">{subTest.name}</span>
+                                    <Badge variant="secondary">{subTest.code}</Badge>
+                                  </div>
+                                  {subTest.reference_ranges && subTest.reference_ranges.length > 0 && (
+                                    <div className="text-xs text-slate-600">
+                                      <span className="font-medium">Reference Ranges:</span>
+                                      <div className="mt-1 space-y-1">
+                                        {subTest.reference_ranges.map((range, idx) => (
+                                          <div key={idx} className="flex items-center space-x-2">
+                                            <span>
+                                              {range.min_value !== null && range.max_value !== null 
+                                                ? `${range.min_value} - ${range.max_value} ${range.unit}`
+                                                : range.min_value !== null 
+                                                  ? `> ${range.min_value} ${range.unit}`
+                                                  : `< ${range.max_value} ${range.unit}`
+                                              }
+                                            </span>
+                                            {range.range_name && (
+                                              <Badge variant="outline" className="text-xs">{range.range_name}</Badge>
+                                            )}
+                                          </div>
+                                        ))}
+                                      </div>
+                                    </div>
+                                  )}
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                        
+                        {!test.is_parent && test.reference_ranges && test.reference_ranges.length > 0 && (
+                          <div className="p-4 border-t bg-gray-50">
+                            <h4 className="font-medium text-sm mb-2">Reference Ranges</h4>
+                            <div className="space-y-1">
+                              {test.reference_ranges.map((range, idx) => (
+                                <div key={idx} className="text-xs text-slate-600 flex items-center space-x-2">
+                                  <span>
+                                    {range.min_value !== null && range.max_value !== null 
+                                      ? `${range.min_value} - ${range.max_value} ${range.unit}`
+                                      : range.min_value !== null 
+                                        ? `> ${range.min_value} ${range.unit}`
+                                        : `< ${range.max_value} ${range.unit}`
+                                    }
+                                  </span>
+                                  {range.range_name && (
+                                    <Badge variant="outline" className="text-xs">{range.range_name}</Badge>
+                                  )}
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
                 </CardContent>
               </Card>
             </TabsContent>
