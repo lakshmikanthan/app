@@ -686,18 +686,18 @@ function App() {
                                 <div>
                                   <Label className="text-xs">Gender</Label>
                                   <Select
-                                    value={range.gender || 'all'}
+                                    value={range.gender || ''}
                                     onValueChange={(value) => {
                                       const newRanges = [...testForm.reference_ranges];
-                                      newRanges[index].gender = value === 'all' ? null : value;
+                                      newRanges[index].gender = value === '' ? null : value;
                                       setTestForm({...testForm, reference_ranges: newRanges});
                                     }}
                                   >
                                     <SelectTrigger>
-                                      <SelectValue />
+                                      <SelectValue placeholder="Select gender" />
                                     </SelectTrigger>
                                     <SelectContent>
-                                      <SelectItem value="all">All</SelectItem>
+                                      <SelectItem value="">All</SelectItem>
                                       <SelectItem value="male">Male</SelectItem>
                                       <SelectItem value="female">Female</SelectItem>
                                     </SelectContent>
