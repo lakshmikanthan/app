@@ -339,10 +339,61 @@ async def get_results():
     results = await db.results.find().to_list(1000)
     return [TestResult(**result) for result in results]
 
-@api_router.get("/results/order/{order_id}", response_model=List[TestResult])
+@api_router.get("/results/order/{order_id}")
 async def get_results_by_order(order_id: str):
+    """Get all results for an order, organized by test hierarchy"""
     results = await db.results.find({"order_id": order_id}).to_list(1000)
-    return [TestResult(**result) for result in results]
+    
+    if not results:
+        return {"results": [], "pending_tests": []}
+    
+    # Get order details to find all ordered tests
+    order = await db.orders.find_one({"id": order_id})
+    if not order:
+        raise HTTPException(status_code=404, detail="Order not found")
+    
+    # Get all tests that were ordered
+    ordered_tests = await db.tests.find({"id": {"$in": order["test_ids"]}}).to_list(1000)
+    
+    # Organize results
+    result_data = []
+    pending_tests = []
+    
+    for test in ordered_tests:
+        test_obj = Test(**test)
+        if test_obj.is_parent:
+            # For parent tests, get results for all sub-tests
+            sub_test_results = []
+            for sub_test_id in test_obj.sub_tests:
+                sub_test_result = next((r for r in results if r["test_id"] == sub_test_id), None)
+                if sub_test_result:
+                    sub_test_results.append(TestResult(**sub_test_result))
+                else:
+                    # Find pending sub-test
+                    sub_test = await db.tests.find_one({"id": sub_test_id})
+                    if sub_test:
+                        pending_tests.append(Test(**sub_test))
+            
+            if sub_test_results:
+                result_data.append({
+                    "parent_test": test_obj,
+                    "sub_test_results": sub_test_results
+                })
+        else:
+            # For individual tests
+            test_result = next((r for r in results if r["test_id"] == test_obj.id), None)
+            if test_result:
+                result_data.append({
+                    "test": test_obj,
+                    "result": TestResult(**test_result)
+                })
+            else:
+                pending_tests.append(test_obj)
+    
+    return {
+        "results": result_data,
+        "pending_tests": pending_tests
+    }
 
 # Dashboard Statistics
 @api_router.get("/dashboard/stats")
