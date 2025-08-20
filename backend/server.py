@@ -199,6 +199,14 @@ async def create_test(test: TestCreate):
     test_dict = test.dict()
     test_obj = Test(**test_dict)
     await db.tests.insert_one(test_obj.dict())
+    
+    # If this is a sub-test, update parent's sub_tests list
+    if test_obj.parent_test_id:
+        await db.tests.update_one(
+            {"id": test_obj.parent_test_id},
+            {"$addToSet": {"sub_tests": test_obj.id}}
+        )
+    
     return test_obj
 
 @api_router.get("/tests", response_model=List[Test])
@@ -206,12 +214,46 @@ async def get_tests():
     tests = await db.tests.find({"is_active": True}).to_list(1000)
     return [Test(**test) for test in tests]
 
+@api_router.get("/tests/hierarchy")
+async def get_tests_hierarchy():
+    """Get tests organized in hierarchical structure"""
+    tests = await db.tests.find({"is_active": True}).to_list(1000)
+    test_dict = {test["id"]: Test(**test) for test in tests}
+    
+    # Organize into parent-child structure
+    hierarchy = []
+    for test in test_dict.values():
+        if not test.parent_test_id:  # This is a parent test or standalone test
+            test_data = test.dict()
+            if test.is_parent:
+                test_data["children"] = []
+                for sub_test_id in test.sub_tests:
+                    if sub_test_id in test_dict:
+                        test_data["children"].append(test_dict[sub_test_id].dict())
+            hierarchy.append(test_data)
+    
+    return hierarchy
+
 @api_router.get("/tests/{test_id}", response_model=Test)
 async def get_test(test_id: str):
     test = await db.tests.find_one({"id": test_id})
     if not test:
         raise HTTPException(status_code=404, detail="Test not found")
     return Test(**test)
+
+@api_router.get("/tests/{test_id}/sub-tests")
+async def get_sub_tests(test_id: str):
+    """Get all sub-tests for a parent test"""
+    parent_test = await db.tests.find_one({"id": test_id})
+    if not parent_test:
+        raise HTTPException(status_code=404, detail="Test not found")
+    
+    if not parent_test.get("is_parent", False):
+        return []
+    
+    sub_test_ids = parent_test.get("sub_tests", [])
+    sub_tests = await db.tests.find({"id": {"$in": sub_test_ids}}).to_list(1000)
+    return [Test(**test) for test in sub_tests]
 
 # Referring Doctor Routes
 @api_router.post("/doctors", response_model=ReferringDoctor)
