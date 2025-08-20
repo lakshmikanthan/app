@@ -160,7 +160,7 @@ function App() {
       });
       toast({ title: "Success", description: "Test created successfully" });
       setShowTestDialog(false);
-      setTestForm({ name: '', code: '', description: '', price: 0, reference_ranges: [] });
+      setTestForm({ name: '', code: '', description: '', price: 0, reference_ranges: [], is_parent: false, parent_test_id: '' });
       fetchTests();
     } catch (error) {
       toast({ title: "Error", description: "Failed to create test", variant: "destructive" });
