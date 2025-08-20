@@ -1001,31 +1001,55 @@ function App() {
                       </div>
                       <div>
                         <Label>Tests to Order</Label>
-                        <div className="border rounded-md p-4 max-h-48 overflow-y-auto space-y-2">
-                          {tests.map((test) => (
-                            <div key={test.id} className="flex items-center space-x-2">
-                              <input
-                                type="checkbox"
-                                id={`test-${test.id}`}
-                                checked={orderForm.test_ids.includes(test.id)}
-                                onChange={(e) => {
-                                  if (e.target.checked) {
-                                    setOrderForm({...orderForm, test_ids: [...orderForm.test_ids, test.id]});
-                                  } else {
-                                    setOrderForm({...orderForm, test_ids: orderForm.test_ids.filter(id => id !== test.id)});
-                                  }
-                                }}
-                                className="h-4 w-4"
-                              />
-                              <label htmlFor={`test-${test.id}`} className="flex-1 text-sm">
-                                <span className="font-medium">{test.name}</span>
-                                <span className="text-slate-500 ml-2">({test.code}) - ₹{test.price}</span>
-                              </label>
+                        <div className="border rounded-md p-4 max-h-64 overflow-y-auto space-y-3">
+                          {testHierarchy.map((test) => (
+                            <div key={test.id} className="border rounded-lg p-3 bg-slate-50">
+                              <div className="flex items-center space-x-2 mb-2">
+                                <input
+                                  type="checkbox"
+                                  id={`test-${test.id}`}
+                                  checked={orderForm.test_ids.includes(test.id)}
+                                  onChange={(e) => {
+                                    if (e.target.checked) {
+                                      setOrderForm({...orderForm, test_ids: [...orderForm.test_ids, test.id]});
+                                    } else {
+                                      setOrderForm({...orderForm, test_ids: orderForm.test_ids.filter(id => id !== test.id)});
+                                    }
+                                  }}
+                                  className="h-4 w-4"
+                                />
+                                <label htmlFor={`test-${test.id}`} className="flex-1 text-sm font-medium">
+                                  <span className="font-semibold">{test.name}</span>
+                                  <span className="text-slate-500 ml-2">({test.code}) - ₹{test.price}</span>
+                                  {test.is_parent && <span className="ml-2 bg-blue-100 text-blue-800 px-2 py-1 rounded-full text-xs">Panel</span>}
+                                </label>
+                              </div>
+                              
+                              {test.children && test.children.length > 0 && (
+                                <div className="ml-6 space-y-1">
+                                  <p className="text-xs text-slate-600 font-medium">Includes {test.children.length} sub-tests:</p>
+                                  <div className="grid grid-cols-2 gap-1">
+                                    {test.children.map((subTest) => (
+                                      <div key={subTest.id} className="text-xs text-slate-600 flex items-center">
+                                        <span>• {subTest.name} ({subTest.code})</span>
+                                      </div>
+                                    ))}
+                                  </div>
+                                </div>
+                              )}
+                              
+                              {test.description && (
+                                <p className="text-xs text-slate-500 mt-2">{test.description}</p>
+                              )}
                             </div>
                           ))}
                         </div>
                         <p className="text-sm text-slate-500 mt-2">
-                          Selected: {orderForm.test_ids.length} test(s)
+                          Selected: {orderForm.test_ids.length} test(s) | 
+                          Total: ₹{orderForm.test_ids.reduce((total, testId) => {
+                            const test = tests.find(t => t.id === testId);
+                            return total + (test?.price || 0);
+                          }, 0)}
                         </p>
                       </div>
                       <div>
