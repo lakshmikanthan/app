@@ -571,7 +571,7 @@ function App() {
                       {!testForm.is_parent && (
                         <div>
                           <Label htmlFor="parent-test">Parent Test (Optional)</Label>
-                          <Select value={testForm.parent_test_id} onValueChange={(value) => setTestForm({...testForm, parent_test_id: value})}>
+                          <Select value={testForm.parent_test_id || ''} onValueChange={(value) => setTestForm({...testForm, parent_test_id: value})}>
                             <SelectTrigger>
                               <SelectValue placeholder="Select parent test" />
                             </SelectTrigger>
