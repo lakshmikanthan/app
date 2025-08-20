@@ -70,6 +70,8 @@ class ReferenceRange(BaseModel):
     gender: Optional[Gender] = None
     min_age: Optional[int] = None
     max_age: Optional[int] = None
+    range_name: Optional[str] = None  # e.g., "Adult Male", "Child Female"
+    notes: Optional[str] = None
 
 class Test(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
@@ -80,6 +82,8 @@ class Test(BaseModel):
     parent_test_id: Optional[str] = None  # For hierarchical tests
     price: float = 0.0
     is_active: bool = True
+    is_parent: bool = False  # True if this is a main test with sub-tests
+    sub_tests: List[str] = []  # List of sub-test IDs
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 class TestCreate(BaseModel):
@@ -89,6 +93,7 @@ class TestCreate(BaseModel):
     reference_ranges: List[ReferenceRange] = []
     parent_test_id: Optional[str] = None
     price: float = 0.0
+    is_parent: bool = False
 
 class ReferringDoctor(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
