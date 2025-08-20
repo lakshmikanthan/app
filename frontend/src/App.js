@@ -1105,7 +1105,7 @@ function App() {
               <div className="flex items-center justify-between">
                 <div>
                   <h2 className="text-3xl font-bold text-slate-800">Test Results</h2>
-                  <p className="text-slate-600 mt-1">Enter and manage test results</p>
+                  <p className="text-slate-600 mt-1">Enter and manage test results for all sub-tests</p>
                 </div>
                 <Dialog open={showResultDialog} onOpenChange={setShowResultDialog}>
                   <DialogTrigger asChild>
@@ -1114,16 +1114,24 @@ function App() {
                       Add Result
                     </Button>
                   </DialogTrigger>
-                  <DialogContent>
+                  <DialogContent className="max-w-2xl">
                     <DialogHeader>
                       <DialogTitle>Add Test Result</DialogTitle>
-                      <DialogDescription>Enter test result values</DialogDescription>
+                      <DialogDescription>Enter test result values for individual tests or sub-tests</DialogDescription>
                     </DialogHeader>
                     <div className="space-y-4">
                       <div>
                         <Label htmlFor="result-order">Test Order</Label>
-                        <Select value={resultForm.order_id} onValueChange={(value) => {
+                        <Select value={resultForm.order_id} onValueChange={async (value) => {
                           setResultForm({...resultForm, order_id: value, test_id: ''});
+                          // Fetch order results to show pending tests
+                          try {
+                            const response = await axios.get(`${API}/results/order/${value}`);
+                            setSelectedOrderResults(response.data);
+                            setPendingSubTests(response.data.pending_tests || []);
+                          } catch (error) {
+                            console.error('Error fetching order results:', error);
+                          }
                         }}>
                           <SelectTrigger>
                             <SelectValue placeholder="Select order" />
@@ -1140,28 +1148,50 @@ function App() {
                           </SelectContent>
                         </Select>
                       </div>
-                      {resultForm.order_id && (
+                      
+                      {resultForm.order_id && pendingSubTests.length > 0 && (
                         <div>
-                          <Label htmlFor="result-test">Test</Label>
+                          <Label htmlFor="result-test">Available Tests to Enter Results</Label>
                           <Select value={resultForm.test_id} onValueChange={(value) => setResultForm({...resultForm, test_id: value})}>
                             <SelectTrigger>
                               <SelectValue placeholder="Select test" />
                             </SelectTrigger>
                             <SelectContent>
-                              {(() => {
-                                const selectedOrder = orders.find(o => o.id === resultForm.order_id);
-                                if (!selectedOrder) return null;
-                                
-                                return tests.filter(t => selectedOrder.test_ids.includes(t.id)).map((test) => (
-                                  <SelectItem key={test.id} value={test.id}>
-                                    {test.name} ({test.code})
-                                  </SelectItem>
-                                ));
-                              })()}
+                              {pendingSubTests.map((test) => (
+                                <SelectItem key={test.id} value={test.id}>
+                                  <div className="flex flex-col">
+                                    <span className="font-medium">{test.name} ({test.code})</span>
+                                    {test.reference_ranges && test.reference_ranges.length > 0 && (
+                                      <span className="text-xs text-slate-500">
+                                        Range: {test.reference_ranges[0].min_value || 0} - {test.reference_ranges[0].max_value || 'N/A'} {test.reference_ranges[0].unit}
+                                      </span>
+                                    )}
+                                  </div>
+                                </SelectItem>
+                              ))}
                             </SelectContent>
                           </Select>
+                          
+                          {pendingSubTests.length > 0 && (
+                            <div className="mt-2 p-3 bg-blue-50 rounded-lg">
+                              <h4 className="text-sm font-medium text-blue-800 mb-2">Pending Results ({pendingSubTests.length})</h4>
+                              <div className="space-y-1">
+                                {pendingSubTests.map((test) => (
+                                  <div key={test.id} className="text-xs text-blue-600 flex items-center justify-between">
+                                    <span>{test.name} ({test.code})</span>
+                                    {test.reference_ranges && test.reference_ranges.length > 0 && (
+                                      <span className="text-blue-500">
+                                        {test.reference_ranges[0].min_value || 0} - {test.reference_ranges[0].max_value || 'N/A'} {test.reference_ranges[0].unit}
+                                      </span>
+                                    )}
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          )}
                         </div>
                       )}
+                      
                       <div className="grid grid-cols-2 gap-4">
                         <div>
                           <Label htmlFor="result-value">Result Value</Label>
@@ -1184,6 +1214,7 @@ function App() {
                           />
                         </div>
                       </div>
+                      
                       <div>
                         <Label htmlFor="result-remarks">Remarks (Optional)</Label>
                         <Textarea
@@ -1193,6 +1224,7 @@ function App() {
                           placeholder="Additional remarks about the result..."
                         />
                       </div>
+                      
                       <Button 
                         onClick={createResult} 
                         disabled={loading || !resultForm.order_id || !resultForm.test_id || !resultForm.value || !resultForm.unit} 
@@ -1206,44 +1238,125 @@ function App() {
               </div>
 
               <Card>
-                <CardContent className="p-0">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Patient</TableHead>
-                        <TableHead>Test</TableHead>
-                        <TableHead>Value</TableHead>
-                        <TableHead>Unit</TableHead>
-                        <TableHead>Status</TableHead>
-                        <TableHead>Result Date</TableHead>
-                        <TableHead>Remarks</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {results.map((result) => {
-                        const order = orders.find(o => o.id === result.order_id);
-                        const patient = order ? patients.find(p => p.id === order.patient_id) : null;
-                        const test = tests.find(t => t.id === result.test_id);
-                        
-                        return (
-                          <TableRow key={result.id}>
-                            <TableCell className="font-medium">{patient?.name || 'Unknown'}</TableCell>
-                            <TableCell>{test?.name || 'Unknown'}</TableCell>
-                            <TableCell className="font-mono">{result.value}</TableCell>
-                            <TableCell>{result.unit}</TableCell>
-                            <TableCell>
-                              <Badge variant={getStatusBadgeVariant(result.status)}>
-                                {getStatusIcon(result.status)}
-                                <span className="ml-1 capitalize">{result.status}</span>
+                <CardContent className="p-6">
+                  <div className="space-y-6">
+                    {orders.map((order) => {
+                      const patient = patients.find(p => p.id === order.patient_id);
+                      const doctor = doctors.find(d => d.id === order.doctor_id);
+                      const orderResults = results.filter(r => r.order_id === order.id);
+                      const orderedTests = tests.filter(t => order.test_ids.includes(t.id));
+                      
+                      if (orderResults.length === 0) return null;
+                      
+                      return (
+                        <div key={order.id} className="border rounded-lg overflow-hidden">
+                          <div className="bg-slate-50 p-4 border-b">
+                            <div className="flex items-center justify-between">
+                              <div>
+                                <h3 className="font-semibold text-lg">{patient?.name || 'Unknown Patient'}</h3>
+                                <p className="text-sm text-slate-600">
+                                  Doctor: {doctor?.name || 'Unknown'} | 
+                                  Order Date: {new Date(order.order_date).toLocaleDateString()} |
+                                  Order ID: {order.id.slice(0, 8)}...
+                                </p>
+                              </div>
+                              <Badge variant={getStatusBadgeVariant(order.status)}>
+                                {getStatusIcon(order.status)}
+                                <span className="ml-1 capitalize">{order.status.replace('_', ' ')}</span>
                               </Badge>
-                            </TableCell>
-                            <TableCell>{new Date(result.result_date).toLocaleDateString()}</TableCell>
-                            <TableCell className="max-w-xs truncate">{result.remarks || '-'}</TableCell>
-                          </TableRow>
-                        );
-                      })}
-                    </TableBody>
-                  </Table>
+                            </div>
+                          </div>
+                          
+                          <div className="p-4">
+                            <h4 className="font-medium mb-3">Test Results</h4>
+                            <div className="space-y-4">
+                              {orderedTests.map((test) => {
+                                const testResults = orderResults.filter(r => r.test_id === test.id);
+                                const testHierarchyItem = testHierarchy.find(th => th.id === test.id);
+                                
+                                if (test.is_parent && testHierarchyItem?.children) {
+                                  // Show parent test with sub-test results
+                                  return (
+                                    <div key={test.id} className="border rounded-lg p-4">
+                                      <h5 className="font-medium text-lg mb-3">{test.name} ({test.code})</h5>
+                                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                        {testHierarchyItem.children.map((subTest) => {
+                                          const subTestResult = orderResults.find(r => r.test_id === subTest.id);
+                                          return (
+                                            <div key={subTest.id} className="border rounded p-3 bg-slate-50">
+                                              <div className="flex items-center justify-between mb-2">
+                                                <span className="font-medium">{subTest.name}</span>
+                                                <Badge variant="secondary">{subTest.code}</Badge>
+                                              </div>
+                                              {subTestResult ? (
+                                                <div className="space-y-1">
+                                                  <div className="flex items-center justify-between">
+                                                    <span className="text-lg font-semibold">{subTestResult.value} {subTestResult.unit}</span>
+                                                    <Badge variant={getStatusBadgeVariant(subTestResult.status)}>
+                                                      {getStatusIcon(subTestResult.status)}
+                                                      <span className="ml-1 capitalize">{subTestResult.status}</span>
+                                                    </Badge>
+                                                  </div>
+                                                  {subTest.reference_ranges && subTest.reference_ranges.length > 0 && (
+                                                    <div className="text-xs text-slate-600">
+                                                      <span className="font-medium">Normal Range:</span>
+                                                      {subTest.reference_ranges.map((range, idx) => (
+                                                        <div key={idx}>
+                                                          {range.min_value !== null && range.max_value !== null 
+                                                            ? `${range.min_value} - ${range.max_value} ${range.unit}`
+                                                            : range.min_value !== null 
+                                                              ? `> ${range.min_value} ${range.unit}`
+                                                              : `< ${range.max_value} ${range.unit}`
+                                                          }
+                                                          {range.range_name && ` (${range.range_name})`}
+                                                        </div>
+                                                      ))}
+                                                    </div>
+                                                  )}
+                                                  {subTestResult.remarks && (
+                                                    <p className="text-xs text-slate-600 mt-1">{subTestResult.remarks}</p>
+                                                  )}
+                                                </div>
+                                              ) : (
+                                                <div className="text-slate-500 text-sm">No result entered yet</div>
+                                              )}
+                                            </div>
+                                          );
+                                        })}
+                                      </div>
+                                    </div>
+                                  );
+                                } else if (testResults.length > 0) {
+                                  // Show individual test results
+                                  return testResults.map((result) => (
+                                    <div key={result.id} className="border rounded p-3 bg-white">
+                                      <div className="flex items-center justify-between mb-2">
+                                        <span className="font-medium">{test.name} ({test.code})</span>
+                                        <Badge variant={getStatusBadgeVariant(result.status)}>
+                                          {getStatusIcon(result.status)}
+                                          <span className="ml-1 capitalize">{result.status}</span>
+                                        </Badge>
+                                      </div>
+                                      <div className="flex items-center justify-between">
+                                        <span className="text-lg font-semibold">{result.value} {result.unit}</span>
+                                        <span className="text-sm text-slate-500">
+                                          {new Date(result.result_date).toLocaleDateString()}
+                                        </span>
+                                      </div>
+                                      {result.remarks && (
+                                        <p className="text-sm text-slate-600 mt-2">{result.remarks}</p>
+                                      )}
+                                    </div>
+                                  ));
+                                }
+                                return null;
+                              })}
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
                 </CardContent>
               </Card>
             </TabsContent>
