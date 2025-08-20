@@ -96,6 +96,10 @@ function App() {
     try {
       const response = await axios.get(`${API}/tests`);
       setTests(response.data);
+      
+      // Also fetch hierarchical structure
+      const hierarchyResponse = await axios.get(`${API}/tests/hierarchy`);
+      setTestHierarchy(hierarchyResponse.data);
     } catch (error) {
       console.error('Error fetching tests:', error);
     }
